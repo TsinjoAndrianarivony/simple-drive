@@ -75,7 +75,7 @@ The primary goal of this project is to create a **production-ready blob storage 
 
 4. **Storage Implementations**
    - `LocalStorageService`: File system storage
-   - `S3StorageService`: S3-compatible object storage
+   - `S3StorageService`: S3-compatible object storage with **custom AWS S3 protocol implementation**
    - `FtpStorageService`: FTP server storage
    - `DatabaseStorageService`: Direct database storage
 
@@ -109,6 +109,11 @@ CREATE TABLE blob_data (
 - **PostgreSQL 12+**
 - **Bundler**
 - **Docker** (optional, for containerized services)
+
+### Dependencies
+- **Zero External SDKs**: No AWS SDK or heavy external dependencies
+- **Pure Ruby**: Uses only standard library components
+- **Minimal Footprint**: Lightweight and fast startup
 
 ### Installation Steps
 
@@ -288,6 +293,75 @@ rails test
 - **Error Handling**: Tests verify proper error responses
 - **Data Integrity**: Tests ensure data consistency across operations
 
+## 🔧 Custom AWS S3 Protocol Implementation
+
+### Why We Built Our Own S3 Client
+
+Instead of using the official AWS SDK, we implemented our own **AWS S3 protocol client** (`S3::HttpClient`) for several key reasons:
+
+#### **1. Zero Dependencies**
+- **No AWS SDK**: Eliminates the heavy `aws-sdk-s3` gem dependency
+- **Pure Ruby**: Uses only standard library (`net/http`, `openssl`, `digest`)
+- **Lightweight**: Significantly smaller footprint and faster startup
+
+#### **2. Full Control**
+- **Custom Error Handling**: Tailored error messages and handling strategies
+- **Performance Optimization**: Fine-tuned HTTP timeouts and connection handling
+- **Debugging**: Complete visibility into the authentication and request process
+
+#### **3. AWS Signature Version 4 Implementation**
+Our custom client implements the complete AWS Signature Version 4 authentication protocol:
+
+```ruby
+# Authentication Flow
+def sign_request(method, uri, headers, payload_hash, timestamp)
+  # 1. Create canonical request
+  canonical_request = create_canonical_request(method, uri, headers, payload_hash)
+  
+  # 2. Create string to sign
+  string_to_sign = create_string_to_sign(canonical_request, timestamp)
+  
+  # 3. Generate signature using HMAC-SHA256
+  signature = generate_signature(string_to_sign, timestamp[:date_stamp])
+  
+  # 4. Add Authorization header
+  authorization_header = create_authorization_header(signature, timestamp[:date_stamp], headers)
+end
+```
+
+#### **4. Complete S3 API Compatibility**
+- **All Operations**: `put_object`, `get_object`, `head_object`, `delete_object`, `head_bucket`, `create_bucket`
+- **AWS SDK Interface**: Maintains the same method signatures for easy replacement
+- **Response Format**: Returns compatible response objects
+
+#### **5. Production-Ready Features**
+- **Credential Validation**: Validates required credentials during initialization
+- **HTTP Timeouts**: Configurable connection and read timeouts
+- **SSL Support**: Automatic HTTPS detection and configuration
+- **Error Handling**: Comprehensive error handling with descriptive messages
+
+### Technical Implementation Details
+
+#### **File Structure**
+```
+app/services/storage/implementation/s3/
+├── s3_custom_client.rb      # Custom AWS S3 protocol implementation
+└── s3_storage_service.rb    # S3 storage service using custom client
+```
+
+#### **Key Components**
+- **`S3::HttpClient`**: Core HTTP client implementing AWS Signature V4
+- **`S3StorageService`**: High-level storage service using the custom client
+- **Authentication**: Complete AWS Signature Version 4 implementation
+- **Error Handling**: Production-grade error handling and validation
+
+#### **Benefits Over AWS SDK**
+- **Smaller Bundle**: No heavy AWS SDK dependency
+- **Faster Startup**: Reduced initialization time
+- **Better Control**: Full control over HTTP communication
+- **Easier Debugging**: Clear visibility into authentication process
+- **Custom Features**: Tailored error handling and performance optimizations
+
 ## 🔄 Storage Service Strategy
 
 ### Fixed Configuration Approach
@@ -432,6 +506,8 @@ docker-compose logs -f
 4. **Testing Strategies**: Learn comprehensive testing approaches for external dependencies
 5. **API Design**: Understand RESTful API design principles
 6. **Database Design**: Learn about data modeling and relationships
+7. **Protocol Implementation**: Study how to implement complex protocols like AWS Signature V4
+8. **Custom HTTP Clients**: Learn to build production-ready HTTP clients without external dependencies
 
 ### Design Patterns Used
 

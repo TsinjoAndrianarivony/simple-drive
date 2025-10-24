@@ -4,7 +4,7 @@ class Storage::StorageFactory
   # Storage service mappings
   STORAGE_SERVICES = {
     "local" => Storage::Implementation::LocalStorageService,
-    "s3" => Storage::Implementation::S3StorageService,
+    "s3" => Storage::Implementation::S3::S3StorageService,
     "ftp" => Storage::Implementation::FtpStorageService,
     "database" => Storage::Implementation::DatabaseStorageService
   }.freeze

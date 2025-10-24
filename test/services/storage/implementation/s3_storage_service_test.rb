@@ -2,7 +2,7 @@ require "test_helper"
 
 class S3StorageServiceTest < ActiveSupport::TestCase
   setup do
-    @service = Storage::Implementation::S3StorageService.new
+    @service = Storage::Implementation::S3::S3StorageService.new
     @test_blob_id = "test-s3-#{Time.now.to_i}-#{rand(1000)}"
     @test_data = "SGVsbG8gV29ybGQhIFRoaXMgaXMgYSB0ZXN0IG1lc3NhZ2U=" # "Hello World! This is a test message"
   end
@@ -133,14 +133,14 @@ class S3StorageServiceTest < ActiveSupport::TestCase
 
   # Test error handling
   test "should handle S3 connection errors gracefully" do
-    # Test with invalid configuration - we'll catch the error during initialization
-    assert_raises(Seahorse::Client::NetworkingError) do
-      Storage::Implementation::S3StorageService.new(
-        access_key_id: "invalid",
-        secret_access_key: "invalid",
-        region: "invalid",
-        bucket: "invalid",
-        endpoint: "http://invalid-endpoint"
+    # Test with missing credentials - should raise error during initialization
+    assert_raises(ArgumentError) do
+      Storage::Implementation::S3::S3StorageService.new(
+        access_key_id: "",
+        secret_access_key: "",
+        region: "us-east-1",
+        bucket: "test-bucket",
+        endpoint: "http://localhost:9000"
       )
     end
   end

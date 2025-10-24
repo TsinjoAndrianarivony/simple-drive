@@ -35,9 +35,6 @@ gem "thruster", require: false
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem "rack-cors"
 
-# AWS SDK for S3/MinIO storage support
-gem "aws-sdk-s3", "~> 1.0"
-
 # Net::FTP for FTP storage support
 gem "net-ftp"
 
