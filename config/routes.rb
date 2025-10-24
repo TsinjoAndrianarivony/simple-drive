@@ -7,6 +7,10 @@ Rails.application.routes.draw do
       # Health check endpoint
       get "health", to: "health#show"
       
+      # Blob storage endpoints
+      post "blobs", to: "blobs#create"
+      get "blobs/:id", to: "blobs#show"
+      
       # Add your API routes here
       # resources :users, only: [:index, :show, :create, :update, :destroy]
     end
