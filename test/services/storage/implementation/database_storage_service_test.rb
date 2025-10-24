@@ -29,7 +29,8 @@ class DatabaseStorageServiceTest < ActiveSupport::TestCase
     # Verify blob was stored in database
     blob_data = BlobData.find_by(blob_id: @test_blob_id)
     assert_not_nil blob_data
-    assert_equal @test_data, blob_data.data
+    # Check that the binary data matches the decoded base64 data
+    assert_equal Base64.decode64(@test_data), blob_data.data
   end
 
   test "should update existing blob data" do
@@ -43,8 +44,8 @@ class DatabaseStorageServiceTest < ActiveSupport::TestCase
 
     # Verify update
     blob_data = BlobData.find_by(blob_id: @test_blob_id)
-    assert_equal new_data, blob_data.data
-    assert_not_equal @test_data, blob_data.data
+    assert_equal Base64.decode64(new_data), blob_data.data
+    assert_not_equal Base64.decode64(@test_data), blob_data.data
   end
 
   test "should raise error when storing with invalid blob_id" do

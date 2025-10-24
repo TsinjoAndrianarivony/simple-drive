@@ -10,14 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_10_24_191115) do
+ActiveRecord::Schema[8.0].define(version: 2025_10_24_223643) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "blob_data", primary_key: "blob_id", id: :string, force: :cascade do |t|
-    t.text "data", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.binary "data", null: false
     t.index ["blob_id"], name: "index_blob_data_on_blob_id", unique: true
   end
 
