@@ -14,6 +14,15 @@ module Storage
   # @param data [String] Base64 encoded data to store
   # @raise [Storage::Error::StorageError] When file storage fails
   def store_blob(blob_id, data)
+    # Validate inputs
+    if blob_id.blank?
+      raise Storage::Error::StorageError.validation_error("Blob ID cannot be blank")
+    end
+
+    if data.blank?
+      raise Storage::Error::StorageError.validation_error("Data cannot be blank")
+    end
+
     file_path = file_path_for(blob_id)
     binary_data = decode_data(data)
 
@@ -49,6 +58,34 @@ module Storage
   # @return [String] Name of the storage service
   def service_name
     "local"
+  end
+
+  # Check if blob exists in local storage
+  # @param blob_id [String] Unique identifier for the blob
+  # @return [Boolean] Whether blob exists
+  def blob_exists?(blob_id)
+    file_path = file_path_for(blob_id)
+    File.exist?(file_path)
+  rescue => e
+    Rails.logger.error "Failed to check blob existence for #{blob_id}: #{e.message}"
+    false
+  end
+
+  # Delete blob from local storage
+  # @param blob_id [String] Unique identifier for the blob
+  # @return [Boolean] Success status
+  def delete_blob(blob_id)
+    file_path = file_path_for(blob_id)
+
+    unless File.exist?(file_path)
+      return false
+    end
+
+    File.delete(file_path)
+    true
+  rescue => e
+    Rails.logger.error "Failed to delete blob #{blob_id}: #{e.message}"
+    false
   end
 
   private

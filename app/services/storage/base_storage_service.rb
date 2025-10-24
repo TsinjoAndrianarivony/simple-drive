@@ -19,6 +19,14 @@ class Storage::BaseStorageService
     raise NotImplementedError, "Subclasses must implement #retrieve method"
   end
 
+  # Abstract method to delete blob data (override in each implementation)
+  # Should return true on success, false on failure
+  # @param blob_id [String] Unique identifier for the blob
+  # @return [Boolean] Success status
+  def delete_blob(blob_id)
+    raise NotImplementedError, "Subclasses must implement #delete_blob method"
+  end
+
   # Abstract method to get the storage service name (override in each implementation)
   # @return [String] Name of the storage service
   def service_name
@@ -38,6 +46,6 @@ class Storage::BaseStorageService
   # @param data [String] Binary data
   # @return [String] Base64 encoded data
   def encode_data(data)
-    Base64.encode64(data)
+    Base64.strict_encode64(data)
   end
 end

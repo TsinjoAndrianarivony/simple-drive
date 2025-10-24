@@ -12,6 +12,15 @@ class Storage::StorageManager
   # @return [Blob] The created blob record
   # @raise [Storage::Error::StorageError] When blob validation or storage fails
   def save_blob(blob_id, data)
+    # Validate inputs
+    if blob_id.blank?
+      raise Storage::Error::StorageError.validation_error("Blob ID cannot be blank")
+    end
+
+    if data.blank?
+      raise Storage::Error::StorageError.validation_error("Data cannot be blank")
+    end
+
     storage_service_name = storage_service
     service = get_storage_service(storage_service_name)
 

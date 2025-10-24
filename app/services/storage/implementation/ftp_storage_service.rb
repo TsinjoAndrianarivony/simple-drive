@@ -17,12 +17,32 @@ module Storage
   # @param data [String] Base64 encoded data to store
   # @raise [Storage::Error::StorageError] When FTP storage fails
   def store_blob(blob_id, data)
+    # Validate inputs
+    if blob_id.blank?
+      raise Storage::Error::StorageError.validation_error("Blob ID cannot be blank")
+    end
+
+    if data.blank?
+      raise Storage::Error::StorageError.validation_error("Data cannot be blank")
+    end
+
     binary_data = decode_data(data)
 
     ftp_connection do |ftp|
       ensure_remote_directory_exists(ftp)
 
-      ftp.putbinaryfile(StringIO.new(binary_data), remote_file_path_for(blob_id))
+      # Create a temporary file for the binary data
+      temp_file = Tempfile.new("blob_#{blob_id}")
+      temp_file.binmode
+      begin
+        temp_file.write(binary_data)
+        temp_file.rewind
+
+        ftp.putbinaryfile(temp_file.path, remote_file_path_for(blob_id))
+      ensure
+        temp_file.close
+        temp_file.unlink
+      end
     end
   rescue => e
     Rails.logger.error "Failed to store blob #{blob_id} on FTP: #{e.message}"
@@ -60,6 +80,44 @@ module Storage
   # @return [String] Name of the storage service
   def service_name
     "ftp"
+  end
+
+  # Check if blob exists on FTP server
+  # @param blob_id [String] Unique identifier for the blob
+  # @return [Boolean] Whether blob exists
+  def blob_exists?(blob_id)
+    ftp_connection do |ftp|
+      ensure_remote_directory_exists(ftp)
+
+      begin
+        ftp.size(remote_file_path_for(blob_id))
+        true
+      rescue Net::FTPPermError, Net::FTPTempError
+        false
+      end
+    end
+  rescue => e
+    Rails.logger.error "Failed to check blob existence for #{blob_id}: #{e.message}"
+    false
+  end
+
+  # Delete blob from FTP server
+  # @param blob_id [String] Unique identifier for the blob
+  # @return [Boolean] Success status
+  def delete_blob(blob_id)
+    ftp_connection do |ftp|
+      ensure_remote_directory_exists(ftp)
+
+      begin
+        ftp.delete(remote_file_path_for(blob_id))
+        true
+      rescue Net::FTPPermError, Net::FTPTempError
+        false
+      end
+    end
+  rescue => e
+    Rails.logger.error "Failed to delete blob #{blob_id}: #{e.message}"
+    false
   end
 
   private

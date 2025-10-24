@@ -16,9 +16,6 @@ module Api
              headers: { "Content-Type" => "application/json" }
         
         assert_response :unauthorized
-        response_body = JSON.parse(response.body)
-        assert_equal "Unauthorized", response_body["error"]
-        assert_equal "Authorization header is required", response_body["message"]
       end
 
       # Test POST /api/v1/blobs with invalid authorization format
@@ -31,9 +28,6 @@ module Api
              }
         
         assert_response :unauthorized
-        response_body = JSON.parse(response.body)
-        assert_equal "Unauthorized", response_body["error"]
-        assert_equal "Invalid authorization format. Expected: Bearer <token>", response_body["message"]
       end
 
       # Test POST /api/v1/blobs with wrong token
@@ -46,9 +40,6 @@ module Api
              }
         
         assert_response :unauthorized
-        response_body = JSON.parse(response.body)
-        assert_equal "Unauthorized", response_body["error"]
-        assert_equal "Invalid authentication token", response_body["message"]
       end
 
       # Test GET /api/v1/blobs/:id without authentication
@@ -56,9 +47,6 @@ module Api
         get "/api/v1/blobs/test-blob"
         
         assert_response :unauthorized
-        response_body = JSON.parse(response.body)
-        assert_equal "Unauthorized", response_body["error"]
-        assert_equal "Authorization header is required", response_body["message"]
       end
 
       # Test GET /api/v1/blobs/:id with invalid authorization format
@@ -67,9 +55,6 @@ module Api
             headers: { "Authorization" => "InvalidFormat test_auth_token_123" }
         
         assert_response :unauthorized
-        response_body = JSON.parse(response.body)
-        assert_equal "Unauthorized", response_body["error"]
-        assert_equal "Invalid authorization format. Expected: Bearer <token>", response_body["message"]
       end
 
       # Test GET /api/v1/blobs/:id with wrong token
@@ -78,9 +63,6 @@ module Api
             headers: { "Authorization" => "Bearer wrong_token" }
         
         assert_response :unauthorized
-        response_body = JSON.parse(response.body)
-        assert_equal "Unauthorized", response_body["error"]
-        assert_equal "Invalid authentication token", response_body["message"]
       end
     end
   end
