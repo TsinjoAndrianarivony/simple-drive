@@ -14,8 +14,7 @@ s3:
   service: S3
   access_key_id: <%= ENV['MINIO_ACCESS_KEY'] %>
   secret_access_key: <%= ENV['MINIO_SECRET_KEY'] %>
-  region: <%= ENV['MINIO_REGION'] || 'us-east-1' %>
-  bucket: <%= ENV['MINIO_BUCKET'] || 'simple-drive-blobs' %>
+  bucket: <%= ENV['MINIO_BUCKET'] %>
   endpoint: <%= ENV['MINIO_ENDPOINT'] %>
   force_path_style: true
 
