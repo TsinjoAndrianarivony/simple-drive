@@ -38,7 +38,6 @@ class Blob < ApplicationRecord
     storage_manager.retrieve_blob(id, storage_service)
   end
 
-
   # Get storage service display name
   # @return [String] Human-readable storage service name
   def storage_service_display_name

@@ -13,9 +13,9 @@ module Api
           uptime: uptime_seconds
         }, status: :ok
       end
-      
+
       private
-      
+
       # Calculate application uptime in seconds
       def uptime_seconds
         @uptime_seconds ||= Time.current.to_i - Rails.application.config.boot_time.to_i
