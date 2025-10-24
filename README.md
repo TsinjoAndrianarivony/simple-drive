@@ -1,145 +1,458 @@
-# Simple Drive API
+# Simple Drive - Multi-Storage Blob System
 
-A Rails 8.0 REST API application built for file storage and management.
+A Rails 8.0 API application that provides a flexible blob storage system supporting multiple storage backends. This project demonstrates enterprise-level architecture patterns for handling file storage across different services while maintaining data consistency and providing a unified API interface.
 
-## Features
+## 🎯 Project Goal
 
-- Rails 8.0 API-only application
-- PostgreSQL database
-- Solid Cache for caching
-- Solid Queue for background jobs
-- Solid Cable for WebSocket support
-- CORS enabled for frontend integration
-- Comprehensive error handling
-- Health check endpoints
+The primary goal of this project is to create a **production-ready blob storage system** that can:
 
-## Getting Started
+1. **Store binary data** (files, images, documents) across multiple storage services
+2. **Provide a unified API** regardless of the underlying storage mechanism
+3. **Handle storage service failures gracefully** with proper error handling
+4. **Support dynamic storage service selection** for data retrieval
+5. **Maintain data integrity** across all storage operations
+6. **Scale horizontally** by adding new storage services without code changes
+
+## 🚀 Key Features
+
+### Multi-Storage Architecture
+- **4 Storage Services**: Local files, S3/MinIO, FTP servers, and database storage
+- **Unified Interface**: Single API works with any storage backend
+- **Dynamic Service Selection**: Automatically retrieves data from the correct storage service
+- **Service Validation**: Validates storage services are properly configured
+
+### Enterprise-Grade Error Handling
+- **Custom Exception Hierarchy**: Structured error handling with specific error types
+- **Graceful Degradation**: Handles service unavailability without crashes
+- **Detailed Error Messages**: Clear error responses for debugging
+- **Transaction Safety**: Database rollback on storage failures
+
+### Security & Authentication
+- **Bearer Token Authentication**: Secure API access with configurable tokens
+- **Input Validation**: Comprehensive validation of all inputs
+- **SQL Injection Protection**: Parameterized queries and ActiveRecord validations
+
+### Production-Ready Features
+- **Health Check Endpoints**: Monitoring and uptime verification
+- **Comprehensive Testing**: Unit tests for all storage services and API endpoints
+- **Docker Support**: Containerized deployment with docker-compose
+- **Environment Configuration**: Flexible configuration via environment variables
+
+## 🏗️ Architecture Overview
+
+### Layered Architecture Design
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    API Layer (Controllers)                   │
+├─────────────────────────────────────────────────────────────┤
+│                 Business Logic (Models)                     │
+├─────────────────────────────────────────────────────────────┤
+│              Storage Management (Services)                  │
+├─────────────────────────────────────────────────────────────┤
+│              Storage Implementations (Adapters)             │
+├─────────────────────────────────────────────────────────────┤
+│              External Services (S3, FTP, etc.)            │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Core Components
+
+1. **Storage Manager** (`Storage::StorageManager`)
+   - Central orchestrator for all storage operations
+   - Handles configuration management
+   - Provides unified interface for blob operations
+
+2. **Storage Factory** (`Storage::StorageFactory`)
+   - Creates appropriate storage service instances
+   - Maps service names to implementation classes
+   - Validates service availability
+
+3. **Base Storage Service** (`Storage::BaseStorageService`)
+   - Abstract base class defining common interface
+   - Provides helper methods for data encoding/decoding
+   - Ensures consistent behavior across implementations
+
+4. **Storage Implementations**
+   - `LocalStorageService`: File system storage
+   - `S3StorageService`: S3-compatible object storage
+   - `FtpStorageService`: FTP server storage
+   - `DatabaseStorageService`: Direct database storage
+
+## 📊 Database Schema
+
+### `blobs` Table
+```sql
+CREATE TABLE blobs (
+  id VARCHAR PRIMARY KEY,           -- Unique blob identifier
+  size INTEGER NOT NULL,            -- Size in bytes
+  storage_service VARCHAR NOT NULL, -- Storage service used
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+```
+
+### `blob_data` Table (for database storage)
+```sql
+CREATE TABLE blob_data (
+  blob_id VARCHAR PRIMARY KEY,      -- References blobs.id
+  data BYTEA NOT NULL,             -- Binary data
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+```
+
+## 🔧 Setup Instructions
 
 ### Prerequisites
+- **Ruby 3.3.0+**
+- **PostgreSQL 12+**
+- **Bundler**
+- **Docker** (optional, for containerized services)
 
-- Ruby 3.3.0+
-- PostgreSQL
-- Bundler
+### Installation Steps
 
-### Installation
-
-1. Clone the repository:
+1. **Clone the repository**
 ```bash
 git clone <repository-url>
 cd simple_drive
 ```
 
-2. Install dependencies:
+2. **Install dependencies**
 ```bash
 bundle install
 ```
 
-3. Set up environment variables:
+3. **Set up environment variables**
 ```bash
-cp .env.example .env
-# Edit .env with your local configuration
+cp env.example .env
+# Edit .env with your configuration
 ```
 
-4. Set up the database:
+4. **Set up the database**
 ```bash
 rails db:create
 rails db:migrate
 ```
 
-5. Start the server:
+5. **Start the server**
 ```bash
 rails server
 ```
 
 The API will be available at `http://localhost:3000`
 
-## API Endpoints
+### Environment Configuration
+
+#### Required Variables
+```bash
+# Authentication
+AUTH_TOKEN=simple_drive_secret_token_2024
+
+# Storage Service (choose one)
+STORAGE_SERVICE=local  # Options: local, s3, ftp, database
+
+# Database
+DATABASE_USERNAME=postgres
+DATABASE_PASSWORD=password
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+```
+
+#### Storage-Specific Configuration
+
+**S3/MinIO Storage:**
+```bash
+STORAGE_SERVICE=s3
+MINIO_ENDPOINT=http://localhost:9000
+MINIO_ACCESS_KEY=your_access_key
+MINIO_SECRET_KEY=your_secret_key
+MINIO_REGION=us-east-1
+MINIO_BUCKET=simple-drive-blobs
+```
+
+**FTP Storage:**
+```bash
+STORAGE_SERVICE=ftp
+FTP_HOST=your.ftp.server.com
+FTP_PORT=21
+FTP_USERNAME=your_username
+FTP_PASSWORD=your_password
+FTP_REMOTE_PATH=/blobs
+```
+
+## 🔌 API Endpoints
+
+### Authentication
+All blob endpoints require Bearer token authentication:
+```
+Authorization: Bearer simple_drive_secret_token_2024
+```
 
 ### Health Check
+```http
+GET /api/v1/health
+```
+Returns application health status and uptime information.
 
-- `GET /api/v1/health` - Returns application health status
-- `GET /up` - Rails health check endpoint
-- `GET /` - Root endpoint (redirects to health check)
+### Create Blob
+```http
+POST /api/v1/blobs
+Content-Type: application/json
+Authorization: Bearer your_token_here
 
-### Example Response
-
-```json
 {
-  "status": "ok",
-  "timestamp": "2024-01-01T12:00:00Z",
-  "version": "1.0.0",
-  "environment": "development"
+  "id": "unique-blob-id",
+  "data": "SGVsbG8gV29ybGQ="
 }
 ```
 
-## Development
+**Response:**
+```json
+{
+  "id": "unique-blob-id",
+  "data": "SGVsbG8gV29ybGQ=",
+  "size": "12",
+  "storage_service": "local",
+  "created_at": "2024-10-24T19:11:15Z"
+}
+```
+
+### Retrieve Blob
+```http
+GET /api/v1/blobs/:id
+Authorization: Bearer your_token_here
+```
+
+**Response:**
+```json
+{
+  "id": "unique-blob-id",
+  "data": "SGVsbG8gV29ybGQ=",
+  "size": "12",
+  "storage_service": "local",
+  "created_at": "2024-10-24T19:11:15Z"
+}
+```
+
+### Error Responses
+- `400 Bad Request`: Invalid input parameters
+- `401 Unauthorized`: Missing or invalid authentication token
+- `404 Not Found`: Blob not found
+- `503 Service Unavailable`: Storage service not configured or unavailable
+- `500 Internal Server Error`: Storage service error
+
+## 🧪 Testing Strategy
+
+### Test Structure
+The project includes comprehensive unit tests for all components:
+
+```
+test/
+├── controllers/api/v1/
+│   └── blobs_controller_test.rb      # API endpoint tests
+├── models/
+│   ├── blob_test.rb                  # Blob model tests
+│   └── blob_data_test.rb             # BlobData model tests
+└── services/storage/
+    ├── storage_manager_test.rb       # Storage manager tests
+    └── implementation/
+        ├── local_storage_service_test.rb
+        ├── s3_storage_service_test.rb
+        ├── ftp_storage_service_test.rb
+        └── database_storage_service_test.rb
+```
 
 ### Running Tests
 
+**Run all tests:**
 ```bash
 rails test
 ```
 
-### Code Quality
-
+**Run specific test files:**
 ```bash
-bundle exec rubocop
+rails test test/services/storage/storage_manager_test.rb
+rails test test/controllers/api/v1/blobs_controller_test.rb
 ```
 
-### Database Console
+**Run tests with coverage:**
+```bash
+# Install simplecov gem first
+rails test
+```
 
+### Test Features
+- **Isolated Tests**: Each test cleans up after itself
+- **Service Validation**: Tests skip when external services aren't configured
+- **Error Handling**: Tests verify proper error responses
+- **Data Integrity**: Tests ensure data consistency across operations
+
+## 🔄 Storage Service Strategy
+
+### Fixed Configuration Approach
+The system uses a **fixed storage service configuration** strategy:
+
+1. **Single Configuration**: Set `STORAGE_SERVICE` environment variable once
+2. **All New Blobs**: Use the configured storage service
+3. **No User Choice**: Storage service is determined by configuration, not user input
+
+### Dynamic Retrieval Strategy
+For data retrieval, the system uses **dynamic service selection**:
+
+1. **Metadata Lookup**: Determines which storage service was used when the blob was created
+2. **Service Routing**: Automatically routes requests to the correct storage service
+3. **Error Handling**: Gracefully handles service unavailability
+
+### Example Scenarios
+
+**Scenario 1: Service Migration**
+```ruby
+# Initially configured for S3
+ENV['STORAGE_SERVICE'] = 's3'
+blob = storage_manager.save_blob("file1", data1)
+
+# Later, configuration changes to local storage
+ENV['STORAGE_SERVICE'] = 'local'
+# System still retrieves from S3 because that's where the blob was stored
+data = storage_manager.get_blob("file1")  # Retrieves from S3
+```
+
+**Scenario 2: Service Unavailability**
+```ruby
+# If S3 service becomes unavailable but blob was stored there
+blob = Blob.find("file1")  # blob stored in S3
+blob.retrieve_data  # Returns 503 Service Unavailable error
+```
+
+## 🛠️ Development Workflow
+
+### Adding New Storage Services
+
+1. **Create Implementation Class**
+```ruby
+# app/services/storage/implementation/new_storage_service.rb
+module Storage
+  module Implementation
+    class NewStorageService < Storage::BaseStorageService
+      def initialize(config = {})
+        # Initialize your service
+      end
+
+      def store_blob(blob_id, data)
+        # Implement storage logic
+      end
+
+      def retrieve(blob_id)
+        # Implement retrieval logic
+      end
+
+      def delete_blob(blob_id)
+        # Implement deletion logic
+      end
+
+      def service_name
+        "new_service"
+      end
+    end
+  end
+end
+```
+
+2. **Register in Factory**
+```ruby
+# app/services/storage/storage_factory.rb
+STORAGE_SERVICES = {
+  "local" => Storage::Implementation::LocalStorageService,
+  "s3" => Storage::Implementation::S3StorageService,
+  "ftp" => Storage::Implementation::FtpStorageService,
+  "database" => Storage::Implementation::DatabaseStorageService,
+  "new_service" => Storage::Implementation::NewStorageService  # Add this line
+}.freeze
+```
+
+3. **Add Tests**
+```ruby
+# test/services/storage/implementation/new_storage_service_test.rb
+class NewStorageServiceTest < ActiveSupport::TestCase
+  # Add comprehensive tests
+end
+```
+
+### Code Quality Tools
+
+**RuboCop (Code Style):**
+```bash
+bundle exec rubocop
+bundle exec rubocop --auto-correct
+```
+
+**Brakeman (Security):**
+```bash
+bundle exec brakeman
+```
+
+**Database Console:**
 ```bash
 rails dbconsole
 ```
 
-## Deployment
+## 🚀 Deployment
 
-This application is configured with Kamal for deployment. See `config/deploy.yml` for deployment configuration.
+### Docker Deployment
+The project includes Docker support for easy deployment:
 
-## Environment Variables
-
-This application uses `.env` files for environment variable management in development and test environments.
-
-### Setting Up Environment Variables
-
-1. Copy the example environment file:
 ```bash
-cp .env.example .env
+# Build and start services
+docker-compose up --build
+
+# Run in background
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
 ```
 
-2. Edit `.env` with your local configuration:
-```bash
-# Database Configuration
-DATABASE_URL=postgresql://username:password@localhost:5432/simple_drive_development
+### Production Considerations
 
-# Rails Configuration
-RAILS_ENV=development
-SECRET_KEY_BASE=your_secret_key_base_here
+1. **Environment Variables**: Set all required environment variables
+2. **Database**: Use production-grade PostgreSQL instance
+3. **Storage Services**: Configure production storage services (S3, FTP)
+4. **Monitoring**: Set up health check monitoring
+5. **Logging**: Configure appropriate log levels
+6. **Security**: Use strong authentication tokens
 
-# Application Configuration
-RAILS_HOST=localhost
-RAILS_PORT=3000
+## 📚 Key Learning Points
 
-# CORS Configuration
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001
-```
+### For Junior Developers
 
-### Available Environment Variables
+1. **Service-Oriented Architecture**: Learn how to design modular, testable services
+2. **Error Handling**: Understand proper exception handling and error propagation
+3. **Configuration Management**: See how to handle multiple environments and services
+4. **Testing Strategies**: Learn comprehensive testing approaches for external dependencies
+5. **API Design**: Understand RESTful API design principles
+6. **Database Design**: Learn about data modeling and relationships
 
-- `ALLOWED_ORIGINS` - Comma-separated list of allowed CORS origins
-- `DATABASE_URL` - PostgreSQL database URL
-- `RAILS_MASTER_KEY` - Rails master key for credentials
-- `SECRET_KEY_BASE` - Rails secret key base for session encryption
-- `RAILS_HOST` - Host for the Rails application
-- `RAILS_PORT` - Port for the Rails application
-- `LOG_LEVEL` - Logging level (debug, info, warn, error)
+### Design Patterns Used
 
-### Security Note
+- **Factory Pattern**: `StorageFactory` creates appropriate service instances
+- **Strategy Pattern**: Different storage implementations with common interface
+- **Adapter Pattern**: Storage services adapt external APIs to common interface
+- **Template Method**: `BaseStorageService` defines common behavior
+- **Dependency Injection**: Services receive configuration through constructors
 
-- Never commit `.env` files to version control
-- Use `.env.example` as a template for required variables
-- In production, set environment variables directly on your server or through your deployment platform
+## 🤝 Contributing
 
-## License
+1. Fork the repository
+2. Create a feature branch
+3. Add tests for new functionality
+4. Ensure all tests pass
+5. Submit a pull request
 
-This project is licensed under the MIT License.
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+**Built with ❤️ using Rails 8.0, PostgreSQL, and modern Ruby practices**
