@@ -1,0 +1,38 @@
+version: "3.8"
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    command: server /data --console-address ":${MINIO_CONSOLE_PORT}"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "${MINIO_API_PORT}:9000"   # S3 API
+      - "${MINIO_CONSOLE_PORT}:9001"   # Web console
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  ftp:
+    image: fauria/vsftpd:latest
+    container_name: ftp
+    environment:
+      FTP_USER: ${FTP_USER}
+      FTP_PASS: ${FTP_PASS}
+      PASV_ADDRESS: ${PASV_ADDRESS}
+      PASV_MIN_PORT: ${PASV_MIN_PORT}
+      PASV_MAX_PORT: ${PASV_MAX_PORT}
+      FILE_OPEN_MODE: "${FILE_OPEN_MODE}"
+      LOCAL_UMASK: "${LOCAL_UMASK}"
+      LOG_STDOUT: "${LOG_STDOUT}"
+    ports:
+      - "${FTP_PORT}:21"
+      - "${FTP_PASV_PORT_RANGE}:21100-21110"
+    volumes:
+      - ./ftp_data:/home/vsftpd
+    restart: unless-stopped
+
+volumes:
+  minio_data:
